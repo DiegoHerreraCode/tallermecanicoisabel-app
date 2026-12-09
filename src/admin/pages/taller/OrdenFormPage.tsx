@@ -1195,7 +1195,7 @@ export const OrdenFormPage = () => {
 
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
                 {/* Tabla de Repuestos Seleccionados */}
-                <div className="xl:col-span-8 bg-card rounded-2xl border border-border/80 shadow-xs overflow-hidden">
+                <div className={`${isReadOnly ? 'xl:col-span-12' : 'xl:col-span-8'} bg-card rounded-2xl border border-border/80 shadow-xs overflow-hidden`}>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
@@ -1447,7 +1447,7 @@ export const OrdenFormPage = () => {
 
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
                 {/* Tabla de Servicios Seleccionados */}
-                <div className="xl:col-span-8 bg-card rounded-2xl border border-border/80 shadow-xs overflow-hidden">
+                <div className={`${isReadOnly ? 'xl:col-span-12' : 'xl:col-span-8'} bg-card rounded-2xl border border-border/80 shadow-xs overflow-hidden`}>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
