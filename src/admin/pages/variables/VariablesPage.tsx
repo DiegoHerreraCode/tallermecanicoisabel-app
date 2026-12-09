@@ -163,6 +163,74 @@ export const VariablesPage = () => {
             </div>
           </div>
 
+          {/* Ejemplo comparativo de métodos de cálculo de ganancia */}
+          <div className="rounded-2xl border border-border/80 bg-muted/30 p-4 sm:p-5 space-y-3 text-xs">
+            <div>
+              <p className="font-bold text-foreground text-sm">
+                ¿Cuál es la diferencia? (Ejemplo: Costo = $100 y Ganancia = 20%)
+              </p>
+              <p className="text-muted-foreground mt-0.5">
+                Define cómo se calcula el precio de venta a partir del costo y el porcentaje de ganancia.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Sobre Venta */}
+              <div
+                className={`p-3.5 rounded-xl border transition-all ${
+                  calculoGanancia === 'sobre_venta'
+                    ? 'bg-blue-500/10 border-blue-500/40 ring-1 ring-blue-500/20'
+                    : 'bg-background border-border/70'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="font-bold text-foreground">sobre_venta</span>
+                  {calculoGanancia === 'sobre_venta' && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500 text-white">
+                      Activo
+                    </span>
+                  )}
+                </div>
+                <p className="text-muted-foreground mb-2">
+                  La ganancia representa el <strong>20% del precio final de venta</strong>.
+                </p>
+                <div className="p-2 rounded-lg bg-muted/50 font-mono text-[11px] text-foreground space-y-0.5">
+                  <div>$100 / (1 - 0.20) = <strong>$125.00</strong></div>
+                  <div className="text-emerald-600 dark:text-emerald-400">
+                    Ganancia: $25.00 (20% de $125)
+                  </div>
+                </div>
+              </div>
+
+              {/* Sobre Costo */}
+              <div
+                className={`p-3.5 rounded-xl border transition-all ${
+                  calculoGanancia === 'sobre_costo'
+                    ? 'bg-blue-500/10 border-blue-500/40 ring-1 ring-blue-500/20'
+                    : 'bg-background border-border/70'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="font-bold text-foreground">sobre_costo</span>
+                  {calculoGanancia === 'sobre_costo' && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500 text-white">
+                      Activo
+                    </span>
+                  )}
+                </div>
+                <p className="text-muted-foreground mb-2">
+                  La ganancia se suma como el <strong>20% directo sobre el costo</strong>.
+                </p>
+                <div className="p-2 rounded-lg bg-muted/50 font-mono text-[11px] text-foreground space-y-0.5">
+                  <div>$100 + ($100 × 20%) = <strong>$120.00</strong></div>
+                  <div className="text-emerald-600 dark:text-emerald-400">
+                    Ganancia: $20.00 (20% de $100)
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Botón Guardar (disabled si no han habido cambios) */}
           <div className="pt-4 flex justify-start sm:justify-center">
             <Button
