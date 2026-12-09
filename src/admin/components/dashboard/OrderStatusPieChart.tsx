@@ -5,8 +5,6 @@ interface PieSegment {
   bgDot: string;
 }
 
-export type OrderStatusFilterMode = 'historico' | 'mes_actual';
-
 interface Props {
   title: string;
   data: {
@@ -15,15 +13,21 @@ interface Props {
     finalizada: number;
     anulada: number;
   };
-  filterMode?: OrderStatusFilterMode;
-  onFilterModeChange?: (mode: OrderStatusFilterMode) => void;
+  reingresoFallaCount?: number;
+  fechaDesde: string;
+  fechaHasta: string;
+  onFechaDesdeChange: (val: string) => void;
+  onFechaHastaChange: (val: string) => void;
 }
 
 export const OrderStatusPieChart = ({
   title,
   data,
-  filterMode = 'historico',
-  onFilterModeChange,
+  reingresoFallaCount = 0,
+  fechaDesde,
+  fechaHasta,
+  onFechaDesdeChange,
+  onFechaHastaChange,
 }: Props) => {
   const segments: PieSegment[] = [
     { label: 'En Espera', count: data.en_espera, color: '#f59e0b', bgDot: 'bg-amber-500' },
@@ -49,37 +53,27 @@ export const OrderStatusPieChart = ({
           </p>
         </div>
 
-        {/* Opciones de filtrado mutuamente excluyentes: Modo Histórico vs Mes Actual */}
-        <div className="flex items-center gap-4 sm:gap-6 pt-1 sm:pt-0 self-end sm:self-auto">
-          {/* Modo Histórico */}
-          <label className="flex flex-col items-center gap-1.5 cursor-pointer group select-none">
-            <span className="text-[11px] sm:text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors">
-              Modo Histórico
-            </span>
+        {/* Filtros Desde - Hasta */}
+        <div className="flex items-center gap-2 text-xs flex-nowrap shrink-0 self-end sm:self-auto">
+          <div className="flex items-center gap-1.5 bg-muted/40 border border-border/70 px-2.5 py-1.5 rounded-xl">
+            <span className="text-muted-foreground font-medium text-[11px]">Desde</span>
             <input
-              type="radio"
-              name="order_status_filter"
-              value="historico"
-              checked={filterMode === 'historico'}
-              onChange={() => onFilterModeChange?.('historico')}
-              className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-border/80 cursor-pointer accent-blue-600"
+              type="date"
+              value={fechaDesde}
+              onChange={(e) => onFechaDesdeChange(e.target.value)}
+              className="bg-transparent text-foreground text-xs font-semibold focus:outline-none cursor-pointer"
             />
-          </label>
+          </div>
 
-          {/* Mes Actual */}
-          <label className="flex flex-col items-center gap-1.5 cursor-pointer group select-none">
-            <span className="text-[11px] sm:text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors">
-              Mes Actual
-            </span>
+          <div className="flex items-center gap-1.5 bg-muted/40 border border-border/70 px-2.5 py-1.5 rounded-xl">
+            <span className="text-muted-foreground font-medium text-[11px]">Hasta</span>
             <input
-              type="radio"
-              name="order_status_filter"
-              value="mes_actual"
-              checked={filterMode === 'mes_actual'}
-              onChange={() => onFilterModeChange?.('mes_actual')}
-              className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-border/80 cursor-pointer accent-blue-600"
+              type="date"
+              value={fechaHasta}
+              onChange={(e) => onFechaHastaChange(e.target.value)}
+              className="bg-transparent text-foreground text-xs font-semibold focus:outline-none cursor-pointer"
             />
-          </label>
+          </div>
         </div>
       </div>
 
@@ -150,6 +144,16 @@ export const OrderStatusPieChart = ({
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Métrica de órdenes de reingreso por falla */}
+      <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between text-xs">
+        <span className="text-muted-foreground font-medium">
+          Órdenes de reingreso por falla (en el rango)
+        </span>
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+          {reingresoFallaCount}
+        </span>
       </div>
     </div>
   );

@@ -61,7 +61,7 @@ export const RecentOrdersTable = ({ ordenes }: Props) => {
             Órdenes Recientes
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            5 órdenes con last_update más reciente
+            5 órdenes con actualización de estado más reciente
           </p>
         </div>
 

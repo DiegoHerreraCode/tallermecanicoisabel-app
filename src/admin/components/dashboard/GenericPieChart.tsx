@@ -1,5 +1,3 @@
-export type GenericPieFilterMode = 'historico' | 'mes_actual';
-
 export interface GenericPieItem {
   label: string;
   count: number;
@@ -12,9 +10,10 @@ interface Props {
   subtitle?: string;
   centerLabel?: string;
   items: GenericPieItem[];
-  filterMode?: GenericPieFilterMode;
-  onFilterModeChange?: (mode: GenericPieFilterMode) => void;
-  filterGroupName: string;
+  fechaDesde: string;
+  fechaHasta: string;
+  onFechaDesdeChange: (val: string) => void;
+  onFechaHastaChange: (val: string) => void;
 }
 
 export const GenericPieChart = ({
@@ -22,9 +21,10 @@ export const GenericPieChart = ({
   subtitle = 'Distribución cuantitativa',
   centerLabel = 'Total',
   items,
-  filterMode = 'historico',
-  onFilterModeChange,
-  filterGroupName,
+  fechaDesde,
+  fechaHasta,
+  onFechaDesdeChange,
+  onFechaHastaChange,
 }: Props) => {
   const totalCount = items.reduce((sum, s) => sum + s.count, 0);
 
@@ -41,37 +41,27 @@ export const GenericPieChart = ({
           <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>
         </div>
 
-        {/* Opciones de filtrado mutuamente excluyentes: Modo Histórico vs Mes Actual */}
-        <div className="flex items-center gap-4 sm:gap-6 pt-1 sm:pt-0 self-end sm:self-auto">
-          {/* Modo Histórico */}
-          <label className="flex flex-col items-center gap-1.5 cursor-pointer group select-none">
-            <span className="text-[11px] sm:text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors">
-              Modo Histórico
-            </span>
+        {/* Filtros Desde - Hasta */}
+        <div className="flex items-center gap-2 text-xs flex-nowrap shrink-0 self-end sm:self-auto">
+          <div className="flex items-center gap-1.5 bg-muted/40 border border-border/70 px-2.5 py-1.5 rounded-xl">
+            <span className="text-muted-foreground font-medium text-[11px]">Desde</span>
             <input
-              type="radio"
-              name={filterGroupName}
-              value="historico"
-              checked={filterMode === 'historico'}
-              onChange={() => onFilterModeChange?.('historico')}
-              className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-border/80 cursor-pointer accent-blue-600"
+              type="date"
+              value={fechaDesde}
+              onChange={(e) => onFechaDesdeChange(e.target.value)}
+              className="bg-transparent text-foreground text-xs font-semibold focus:outline-none cursor-pointer"
             />
-          </label>
+          </div>
 
-          {/* Mes Actual */}
-          <label className="flex flex-col items-center gap-1.5 cursor-pointer group select-none">
-            <span className="text-[11px] sm:text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors">
-              Mes Actual
-            </span>
+          <div className="flex items-center gap-1.5 bg-muted/40 border border-border/70 px-2.5 py-1.5 rounded-xl">
+            <span className="text-muted-foreground font-medium text-[11px]">Hasta</span>
             <input
-              type="radio"
-              name={filterGroupName}
-              value="mes_actual"
-              checked={filterMode === 'mes_actual'}
-              onChange={() => onFilterModeChange?.('mes_actual')}
-              className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-border/80 cursor-pointer accent-blue-600"
+              type="date"
+              value={fechaHasta}
+              onChange={(e) => onFechaHastaChange(e.target.value)}
+              className="bg-transparent text-foreground text-xs font-semibold focus:outline-none cursor-pointer"
             />
-          </label>
+          </div>
         </div>
       </div>
 

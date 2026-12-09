@@ -8,13 +8,9 @@ import {
 import { useDashboardData } from '../../hooks/useDashboardData';
 import { MetricCard } from '../../components/dashboard/MetricCard';
 import { MonthlyOrdersBarChart } from '../../components/dashboard/MonthlyOrdersBarChart';
-import {
-  OrderStatusPieChart,
-  type OrderStatusFilterMode,
-} from '../../components/dashboard/OrderStatusPieChart';
+import { OrderStatusPieChart } from '../../components/dashboard/OrderStatusPieChart';
 import {
   GenericPieChart,
-  type GenericPieFilterMode,
   type GenericPieItem,
 } from '../../components/dashboard/GenericPieChart';
 import { EconomicMetricsCard } from '../../components/dashboard/EconomicMetricsCard';
@@ -36,17 +32,29 @@ export const DashboardPage = () => {
     refetchAll,
   } = useDashboardData();
 
-  // Estados para el modo de filtrado de las gráficas de pastel (histórico vs mes actual)
-  const [pieFilterMode, setPieFilterMode] =
-    useState<OrderStatusFilterMode>('mes_actual');
-  const [tiposServiciosFilterMode, setTiposServiciosFilterMode] =
-    useState<GenericPieFilterMode>('mes_actual');
-  const [tiposOrdenesFilterMode, setTiposOrdenesFilterMode] =
-    useState<GenericPieFilterMode>('mes_actual');
-
   const now = new Date();
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
+
+  const defaultDesde = new Date(currentYear, currentMonth, 1)
+    .toISOString()
+    .split('T')[0];
+  const defaultHasta = now.toISOString().split('T')[0];
+
+  // Estados de rango de fechas (Desde / Hasta) para las gráficas de pastel
+  const [pieFechaDesde, setPieFechaDesde] = useState<string>(defaultDesde);
+  const [pieFechaHasta, setPieFechaHasta] = useState<string>(defaultHasta);
+  const [serviciosFechaDesde, setServiciosFechaDesde] = useState<string>(defaultDesde);
+  const [serviciosFechaHasta, setServiciosFechaHasta] = useState<string>(defaultHasta);
+  const [ordenesFechaDesde, setOrdenesFechaDesde] = useState<string>(defaultDesde);
+  const [ordenesFechaHasta, setOrdenesFechaHasta] = useState<string>(defaultHasta);
+
+  // Mapa rápido de id_ingreso -> IngresoItem para verificar reingreso_por_falla
+  const ingresosMap = useMemo(() => {
+    const map = new Map<number, (typeof ingresos)[number]>();
+    ingresos.forEach((ing) => map.set(ing.id_ingreso, ing));
+    return map;
+  }, [ingresos]);
 
   // Valor por defecto en formato "YYYY-MM" para los inputs type="month"
   const defaultMonthStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
@@ -227,18 +235,19 @@ export const DashboardPage = () => {
     });
   }
 
-  // 5. Gráfica de pastel: Distribución por estados operativos de órdenes (con filtrado modo histórico o mes actual)
+  // 5. Gráfica de pastel: Distribución por estados operativos de órdenes (con rango Desde - Hasta)
   const ordenesParaPie = useMemo(() => {
-    if (pieFilterMode === 'mes_actual') {
-      return ordenes.filter((ord) => {
-        if (!ord.fecha_creacion) return false;
-        const d = new Date(ord.fecha_creacion);
-        return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-      });
-    }
-    // 'historico' (todas las órdenes)
-    return ordenes;
-  }, [ordenes, pieFilterMode, currentMonth, currentYear]);
+    const strDesde = pieFechaDesde ? pieFechaDesde.substring(0, 10) : '';
+    const strHasta = pieFechaHasta ? pieFechaHasta.substring(0, 10) : '';
+
+    return ordenes.filter((ord) => {
+      if (!ord.fecha_creacion) return false;
+      const ordDateStr = String(ord.fecha_creacion).substring(0, 10);
+      if (strDesde && ordDateStr < strDesde) return false;
+      if (strHasta && ordDateStr > strHasta) return false;
+      return true;
+    });
+  }, [ordenes, pieFechaDesde, pieFechaHasta]);
 
   const pieData = useMemo(() => {
     return {
@@ -248,6 +257,13 @@ export const DashboardPage = () => {
       anulada: ordenesParaPie.filter((o) => o.estado_operativo === 'anulada').length,
     };
   }, [ordenesParaPie]);
+
+  const reingresoFallaOrdenesCount = useMemo(() => {
+    return ordenesParaPie.filter((ord) => {
+      const ing = ord.ingreso || (ord.id_ingreso ? ingresosMap.get(ord.id_ingreso) : undefined);
+      return Boolean(ing?.reingreso_por_falla);
+    }).length;
+  }, [ordenesParaPie, ingresosMap]);
 
   // 6. Gráfica de pastel: Tipos de Servicios del Taller más solicitados
   const PALETTE_SERVICIOS = [
@@ -262,17 +278,17 @@ export const DashboardPage = () => {
   ];
 
   const tiposServiciosData: GenericPieItem[] = useMemo(() => {
-    // Filtrar órdenes por período (excluyendo órdenes anuladas)
-    const ordenesPeriodo =
-      tiposServiciosFilterMode === 'mes_actual'
-        ? ordenes.filter((ord) => {
-          if (!ord.fecha_creacion || ord.estado_operativo === 'anulada') return false;
-          const d = new Date(ord.fecha_creacion);
-          return (
-            d.getMonth() === currentMonth && d.getFullYear() === currentYear
-          );
-        })
-        : ordenes.filter((ord) => ord.estado_operativo !== 'anulada');
+    // Filtrar órdenes por rango de fechas (excluyendo órdenes anuladas)
+    const strDesde = serviciosFechaDesde ? serviciosFechaDesde.substring(0, 10) : '';
+    const strHasta = serviciosFechaHasta ? serviciosFechaHasta.substring(0, 10) : '';
+
+    const ordenesPeriodo = ordenes.filter((ord) => {
+      if (!ord.fecha_creacion || ord.estado_operativo === 'anulada') return false;
+      const ordDateStr = String(ord.fecha_creacion).substring(0, 10);
+      if (strDesde && ordDateStr < strDesde) return false;
+      if (strHasta && ordDateStr > strHasta) return false;
+      return true;
+    });
 
     // Contar servicios por tipo_servicio_taller
     const countsMap = new Map<string, number>();
@@ -315,9 +331,8 @@ export const DashboardPage = () => {
   }, [
     ordenes,
     tiposServicios,
-    tiposServiciosFilterMode,
-    currentMonth,
-    currentYear,
+    serviciosFechaDesde,
+    serviciosFechaHasta,
   ]);
 
   // 7. Gráfica de pastel: Tipos de Órdenes más solicitados
@@ -330,17 +345,17 @@ export const DashboardPage = () => {
   ];
 
   const tiposOrdenesData: GenericPieItem[] = useMemo(() => {
-    // Filtrar órdenes por período (excluyendo órdenes anuladas)
-    const ordenesPeriodo =
-      tiposOrdenesFilterMode === 'mes_actual'
-        ? ordenes.filter((ord) => {
-          if (!ord.fecha_creacion || ord.estado_operativo === 'anulada') return false;
-          const d = new Date(ord.fecha_creacion);
-          return (
-            d.getMonth() === currentMonth && d.getFullYear() === currentYear
-          );
-        })
-        : ordenes.filter((ord) => ord.estado_operativo !== 'anulada');
+    // Filtrar órdenes por rango de fechas (excluyendo órdenes anuladas)
+    const strDesde = ordenesFechaDesde ? ordenesFechaDesde.substring(0, 10) : '';
+    const strHasta = ordenesFechaHasta ? ordenesFechaHasta.substring(0, 10) : '';
+
+    const ordenesPeriodo = ordenes.filter((ord) => {
+      if (!ord.fecha_creacion || ord.estado_operativo === 'anulada') return false;
+      const ordDateStr = String(ord.fecha_creacion).substring(0, 10);
+      if (strDesde && ordDateStr < strDesde) return false;
+      if (strHasta && ordDateStr > strHasta) return false;
+      return true;
+    });
 
     const countsMap = new Map<string, number>();
 
@@ -379,9 +394,8 @@ export const DashboardPage = () => {
   }, [
     ordenes,
     tiposOrdenes,
-    tiposOrdenesFilterMode,
-    currentMonth,
-    currentYear,
+    ordenesFechaDesde,
+    ordenesFechaHasta,
   ]);
 
   // 8. Calendario de fechas tentativas de finalización de órdenes
@@ -553,8 +567,11 @@ export const DashboardPage = () => {
         <OrderStatusPieChart
           title="Distribución de Estados Operativos"
           data={pieData}
-          filterMode={pieFilterMode}
-          onFilterModeChange={setPieFilterMode}
+          reingresoFallaCount={reingresoFallaOrdenesCount}
+          fechaDesde={pieFechaDesde}
+          fechaHasta={pieFechaHasta}
+          onFechaDesdeChange={setPieFechaDesde}
+          onFechaHastaChange={setPieFechaHasta}
         />
       </section>
 
@@ -565,9 +582,10 @@ export const DashboardPage = () => {
           subtitle="Frecuencia de servicios solicitados en órdenes"
           centerLabel="Servicios"
           items={tiposServiciosData}
-          filterMode={tiposServiciosFilterMode}
-          onFilterModeChange={setTiposServiciosFilterMode}
-          filterGroupName="tipos_servicios_filter"
+          fechaDesde={serviciosFechaDesde}
+          fechaHasta={serviciosFechaHasta}
+          onFechaDesdeChange={setServiciosFechaDesde}
+          onFechaHastaChange={setServiciosFechaHasta}
         />
 
         <GenericPieChart
@@ -575,9 +593,10 @@ export const DashboardPage = () => {
           subtitle="Frecuencia por categoría de orden de trabajo"
           centerLabel="Órdenes"
           items={tiposOrdenesData}
-          filterMode={tiposOrdenesFilterMode}
-          onFilterModeChange={setTiposOrdenesFilterMode}
-          filterGroupName="tipos_ordenes_filter"
+          fechaDesde={ordenesFechaDesde}
+          fechaHasta={ordenesFechaHasta}
+          onFechaDesdeChange={setOrdenesFechaDesde}
+          onFechaHastaChange={setOrdenesFechaHasta}
         />
       </section>
 
