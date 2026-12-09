@@ -10,6 +10,11 @@ import {
   Eye,
   FileSpreadsheet,
   AlertTriangle,
+  DollarSign,
+  Wrench,
+  Package,
+  Search,
+  RotateCcw,
 } from 'lucide-react';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
 import { getVehiculoByIdAction } from '../../actions/get-vehiculo-by-id.action';
@@ -56,19 +61,151 @@ export const VehiculoDetallePage = () => {
       (orden) => orden.ingreso && Number(orden.ingreso.id_vehiculo) === vehiculoIdNum && orden.estado_operativo !== 'anulada'
     );
 
-    return filtradas.sort((a, b) => {
-      const fechaA = a.fecha_creacion || '';
-      const fechaB = b.fecha_creacion || '';
-      if (fechaA < fechaB) return 1;
-      if (fechaA > fechaB) return -1;
-      return 0;
-    });
+    return filtradas.sort((a, b) => Number(b.id_orden) - Number(a.id_orden));
   }, [ordenes, id]);
 
   // Conteo de órdenes no anuladas en las que ha sido atendido el vehículo
   const numOrdenesValidas = useMemo(() => {
     return ordenesVehiculo.filter((o) => o.estado_operativo !== 'anulada').length;
   }, [ordenesVehiculo]);
+
+  // 4.1 KPIs del Vehículo
+  const kpisVehiculo = useMemo(() => {
+    let inversionTotal = 0;
+    let reingresosFalla = 0;
+    let totalServicios = 0;
+    let totalRepuestos = 0;
+
+    ordenesVehiculo.forEach((o) => {
+      inversionTotal += Number(o.monto_total || 0);
+      if (o.ingreso?.reingreso_por_falla) {
+        reingresosFalla += 1;
+      }
+      o.servicios_taller?.forEach((s) => {
+        if (s.estado !== 'anulado') {
+          totalServicios += Number(s.cantidad || 1);
+        }
+      });
+      o.repuestos?.forEach((r) => {
+        totalRepuestos += Number(r.cantidad || 1);
+      });
+    });
+
+    const ultimaOrden = ordenesVehiculo[0];
+    const ultimaFecha = ultimaOrden?.fecha_creacion
+      ? ultimaOrden.fecha_creacion.substring(0, 10)
+      : '—';
+    const ultimoTipo = ultimaOrden
+      ? ultimaOrden.tipo_orden?.nombre || tiposMap.get(ultimaOrden.id_tipo_orden) || ''
+      : '';
+
+    return {
+      inversionTotal,
+      reingresosFalla,
+      totalServicios,
+      totalRepuestos,
+      ultimaFecha,
+      ultimoTipo,
+    };
+  }, [ordenesVehiculo, tiposMap]);
+
+  // 4.2 Resumen Agrupado por Ítem (Servicios Realizados y Repuestos Instalados)
+  const [resumenTab, setResumenTab] = useState<'servicios' | 'repuestos'>('servicios');
+  const [resumenSearch, setResumenSearch] = useState('');
+
+  const serviciosAgrupados = useMemo(() => {
+    const map = new Map<
+      number,
+      {
+        id: number;
+        nombre: string;
+        cantidadTotal: number;
+        veces: number;
+        ultimaFecha: string;
+        ultimaOrdenId: number;
+      }
+    >();
+
+    // ordenesVehiculo ya viene ordenado descendentemente por fecha_creacion
+    ordenesVehiculo.forEach((o) => {
+      const fecha = o.fecha_creacion ? o.fecha_creacion.substring(0, 10) : '—';
+      o.servicios_taller?.forEach((s) => {
+        if (s.estado === 'anulado') return;
+        const idServ = s.id_servicio_taller;
+        const nombre = s.servicio_taller?.nombre || `Servicio #${idServ}`;
+        const cant = Number(s.cantidad || 1);
+        const existing = map.get(idServ);
+        if (!existing) {
+          map.set(idServ, {
+            id: idServ,
+            nombre,
+            cantidadTotal: cant,
+            veces: 1,
+            ultimaFecha: fecha,
+            ultimaOrdenId: o.id_orden,
+          });
+        } else {
+          existing.cantidadTotal += cant;
+          existing.veces += 1;
+        }
+      });
+    });
+
+    const list = Array.from(map.values()).sort((a, b) => b.cantidadTotal - a.cantidadTotal);
+    const q = resumenSearch.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((item) => item.nombre.toLowerCase().includes(q));
+  }, [ordenesVehiculo, resumenSearch]);
+
+  const repuestosAgrupados = useMemo(() => {
+    const map = new Map<
+      number,
+      {
+        id: number;
+        nombre: string;
+        marca: string;
+        cantidadTotal: number;
+        totalGarantia: number;
+        ultimaFecha: string;
+        ultimaOrdenId: number;
+      }
+    >();
+
+    ordenesVehiculo.forEach((o) => {
+      const fecha = o.fecha_creacion ? o.fecha_creacion.substring(0, 10) : '—';
+      o.repuestos?.forEach((r) => {
+        const idRep = r.id_repuesto;
+        const nombre = r.repuesto?.nombre_modelo || `Repuesto #${idRep}`;
+        const marca = r.repuesto?.marca?.nombre || '';
+        const cant = Number(r.cantidad || 1);
+        const garantia = Number(r.cantidad_cubierta_garantia || 0);
+        const existing = map.get(idRep);
+        if (!existing) {
+          map.set(idRep, {
+            id: idRep,
+            nombre,
+            marca,
+            cantidadTotal: cant,
+            totalGarantia: garantia,
+            ultimaFecha: fecha,
+            ultimaOrdenId: o.id_orden,
+          });
+        } else {
+          existing.cantidadTotal += cant;
+          existing.totalGarantia += garantia;
+        }
+      });
+    });
+
+    const list = Array.from(map.values()).sort((a, b) => b.cantidadTotal - a.cantidadTotal);
+    const q = resumenSearch.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (item) =>
+        item.nombre.toLowerCase().includes(q) ||
+        item.marca.toLowerCase().includes(q)
+    );
+  }, [ordenesVehiculo, resumenSearch]);
 
   // Paginación para la tabla de órdenes del vehículo (máximo 7 por página)
   const [currentPage, setCurrentPage] = useState(1);
@@ -245,6 +382,226 @@ export const VehiculoDetallePage = () => {
               </span>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* 2.1 KPIs DEL VEHÍCULO */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-card p-4 rounded-2xl border border-border/80 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+              Inversión Total Acumulada
+            </span>
+            <span className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 block">
+              ${kpisVehiculo.inversionTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+          </div>
+          <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-500">
+            <DollarSign className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className="bg-card p-4 rounded-2xl border border-border/80 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+              Última Atención
+            </span>
+            <span className="text-xl font-extrabold text-foreground mt-1 block">
+              {kpisVehiculo.ultimaFecha}
+            </span>
+            {kpisVehiculo.ultimoTipo && (
+              <span className="text-xs text-muted-foreground capitalize">
+                {kpisVehiculo.ultimoTipo}
+              </span>
+            )}
+          </div>
+          <div className="p-3 rounded-xl bg-blue-500/10 text-blue-500">
+            <Calendar className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className="bg-card p-4 rounded-2xl border border-border/80 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+              Trabajos Aplicados
+            </span>
+            <span className="text-lg font-extrabold text-foreground mt-1 block">
+              {kpisVehiculo.totalServicios} servicios
+            </span>
+            <span className="text-lg font-extrabold text-foreground mt-1 block">
+              {kpisVehiculo.totalRepuestos} repuestos
+            </span>
+          </div>
+          <div className="p-3 rounded-xl bg-indigo-500/10 text-indigo-500">
+            <Wrench className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className="bg-card p-4 rounded-2xl border border-border/80 shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+              Reingresos por Falla
+            </span>
+            <span className={`text-2xl font-extrabold mt-1 block ${kpisVehiculo.reingresosFalla > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'}`}>
+              {kpisVehiculo.reingresosFalla}
+            </span>
+          </div>
+          <div className={`p-3 rounded-xl ${kpisVehiculo.reingresosFalla > 0 ? 'bg-rose-500/10 text-rose-500' : 'bg-muted text-muted-foreground'}`}>
+            <RotateCcw className="w-5 h-5" />
+          </div>
+        </div>
+      </div>
+
+      {/* 2.2 RESUMEN CONSOLIDADO AGRUPADO POR ÍTEM */}
+      <div className="bg-card rounded-2xl border border-border/80 shadow-xs overflow-hidden p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-3">
+          <div>
+            <h2 className="text-base font-bold text-foreground flex items-center gap-2">
+              <Wrench className="w-5 h-5 text-blue-500" />
+              Resumen de Trabajos Realizados
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Vista consolidada de servicios y repuestos aplicados a este vehículo
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Buscador rápido */}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder="Buscar servicio o repuesto..."
+                value={resumenSearch}
+                onChange={(e) => setResumenSearch(e.target.value)}
+                className="pl-8 pr-3 py-1.5 text-xs rounded-xl bg-background border border-border/80 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 w-52"
+              />
+            </div>
+
+            {/* Pestañas */}
+            <div className="inline-flex rounded-xl bg-muted/50 p-1 border border-border/60">
+              <button
+                type="button"
+                onClick={() => setResumenTab('servicios')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${resumenTab === 'servicios'
+                  ? 'bg-background text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+                  }`}
+              >
+                <Wrench className="w-3.5 h-3.5" />
+                Servicios ({serviciosAgrupados.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setResumenTab('repuestos')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${resumenTab === 'repuestos'
+                  ? 'bg-background text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+                  }`}
+              >
+                <Package className="w-3.5 h-3.5" />
+                Repuestos ({repuestosAgrupados.length})
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto max-h-[340px] overflow-y-auto">
+          {resumenTab === 'servicios' ? (
+            <table className="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr className="border-b border-border/80 bg-muted/30 text-muted-foreground font-semibold">
+                  <th className="py-2.5 px-4">Servicio</th>
+                  <th className="py-2.5 px-4 text-center">Veces Realizado</th>
+                  <th className="py-2.5 px-4 text-center">Última Fecha</th>
+                  <th className="py-2.5 px-4 text-center">Última Orden</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {serviciosAgrupados.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-6 text-center text-muted-foreground text-xs">
+                      No se encontraron servicios registrados para este vehículo.
+                    </td>
+                  </tr>
+                ) : (
+                  serviciosAgrupados.map((item) => (
+                    <tr key={item.id} className="hover:bg-accent/40 transition-colors">
+                      <td className="py-2.5 px-4 font-semibold text-foreground">{item.nombre}</td>
+                      <td className="py-2.5 px-4 text-center">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                          {item.cantidadTotal} {item.cantidadTotal === 1 ? 'vez' : 'veces'}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-4 text-center text-muted-foreground text-xs">
+                        {item.ultimaFecha}
+                      </td>
+                      <td className="py-2.5 px-4 text-center">
+                        <Link
+                          to={`/admin/taller/ordenes/${item.ultimaOrdenId}`}
+                          className="font-mono font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                        >
+                          #{item.ultimaOrdenId}
+                        </Link>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          ) : (
+            <table className="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr className="border-b border-border/80 bg-muted/30 text-muted-foreground font-semibold">
+                  <th className="py-2.5 px-4">Repuesto</th>
+                  <th className="py-2.5 px-4 text-center">Cantidad Instalada</th>
+                  <th className="py-2.5 px-4 text-center">Última Fecha</th>
+                  <th className="py-2.5 px-4 text-center">Última Orden</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {repuestosAgrupados.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-6 text-center text-muted-foreground text-xs">
+                      No se encontraron repuestos registrados para este vehículo.
+                    </td>
+                  </tr>
+                ) : (
+                  repuestosAgrupados.map((item) => (
+                    <tr key={item.id} className="hover:bg-accent/40 transition-colors">
+                      <td className="py-2.5 px-4">
+                        <span className="font-semibold text-foreground">{item.nombre}</span>
+                        {item.marca && (
+                          <span className="text-xs text-muted-foreground ml-1.5">({item.marca})</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-4 text-center">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                          {item.cantidadTotal}
+                        </span>
+                        {item.totalGarantia > 0 && (
+                          <span className="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                            {item.totalGarantia} garantía
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-4 text-center text-muted-foreground text-xs">
+                        {item.ultimaFecha}
+                      </td>
+                      <td className="py-2.5 px-4 text-center">
+                        <Link
+                          to={`/admin/taller/ordenes/${item.ultimaOrdenId}`}
+                          className="font-mono font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                        >
+                          #{item.ultimaOrdenId}
+                        </Link>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
 
