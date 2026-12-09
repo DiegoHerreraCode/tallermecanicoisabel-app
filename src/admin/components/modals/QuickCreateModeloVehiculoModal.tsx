@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Loader2, Plus } from 'lucide-react';
 import { QuickCreateModal } from '@/components/ui/quick-create-modal';
 import { LoadingOverlay } from '@/components/ui/loading-overlay';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import { createUpdateModeloVehiculoAction } from '../../actions/create-update-modelo-vehiculo.action';
 import { QuickCreateMarcaVehiculoModal } from './QuickCreateMarcaVehiculoModal';
 import type { ModeloVehiculoItem } from '../../interfaces/modelo-vehiculo.interface';
@@ -33,6 +34,14 @@ export const QuickCreateModeloVehiculoModal: React.FC<QuickCreateModeloVehiculoM
 
   // Modal anidado para crear nueva marca de vehículo desde este modal
   const [isCreateMarcaOpen, setIsCreateMarcaOpen] = useState(false);
+
+  const marcaOptions = useMemo(() => {
+    return marcas.map((m) => ({
+      value: m.id_marca_vehiculo,
+      label: m.nombre,
+      searchText: m.nombre,
+    }));
+  }, [marcas]);
 
   // Sincronizar defaultMarcaId si cambia
   React.useEffect(() => {
@@ -107,20 +116,16 @@ export const QuickCreateModeloVehiculoModal: React.FC<QuickCreateModeloVehiculoM
                 Nueva Marca
               </button>
             </div>
-            <select
+            <SearchableSelect
+              options={marcaOptions}
               value={idMarca}
-              onChange={(e) => setIdMarca(Number(e.target.value))}
-              required
+              onChange={(val) => setIdMarca(val ? Number(val) : 0)}
+              placeholder="Selecciona una marca..."
+              searchPlaceholder="Buscar marca..."
+              emptyMessage="No se encontraron marcas"
               disabled={isSubmitting}
-              className="w-full px-3.5 py-2 text-sm rounded-xl bg-background border border-border/80 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 disabled:opacity-50 cursor-pointer"
-            >
-              <option value={0}>Selecciona una marca...</option>
-              {marcas.map((m) => (
-                <option key={m.id_marca_vehiculo} value={m.id_marca_vehiculo}>
-                  {m.nombre}
-                </option>
-              ))}
-            </select>
+              required
+            />
           </div>
 
           <div>

@@ -32,6 +32,8 @@ import { getHallazgosTecnicosAction } from '../../actions/get-hallazgos-tecnicos
 import { getPersonalAction } from '../../actions/get-personal.action';
 import { useOrdenMutation } from '../../hooks/useOrdenMutation';
 import { SearchableSelect } from '@/components/ui/searchable-select';
+import { QuickCreateRepuestoModal } from '../../components/modals/QuickCreateRepuestoModal';
+import { QuickCreateServicioTallerModal } from '../../components/modals/QuickCreateServicioTallerModal';
 
 import type { RepuestoItem } from '../../interfaces/repuesto.interface';
 import type { ServicioTallerItem } from '../../interfaces/servicio-taller.interface';
@@ -109,6 +111,10 @@ export const OrdenFormPage = () => {
 
   // Modal para confirmar finalización de orden en modo view
   const [showFinalizarModal, setShowFinalizarModal] = useState(false);
+
+  // Modales Quick-Create In-Situ para Repuestos y Servicios
+  const [isCreateRepuestoOpen, setIsCreateRepuestoOpen] = useState(false);
+  const [isCreateServicioOpen, setIsCreateServicioOpen] = useState(false);
 
   // 1. Consultar Orden si no es new
   const { data: ordenData, isLoading: isLoadingOrden } = useQuery({
@@ -1372,24 +1378,35 @@ export const OrdenFormPage = () => {
                 {/* Panel Lateral: Selección de Repuestos (según boceto con buscador) */}
                 {!isReadOnly && (
                   <div className="xl:col-span-4 bg-card p-3 rounded-2xl border border-border/80 shadow-xs flex flex-col h-[230px]">
-                    <div className="relative mb-2">
-                      <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                      <input
-                        type="text"
-                        placeholder="Buscar por nombre..."
-                        value={searchRepuesto}
-                        onChange={(e) => setSearchRepuesto(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            if (availableRepuestos.length > 0) {
-                              handleAddRepuesto(availableRepuestos[0]);
-                              setSearchRepuesto('');
+                    <div className="flex items-center gap-1.5 mb-2">
+                      <div className="relative flex-1">
+                        <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <input
+                          type="text"
+                          placeholder="Buscar por nombre..."
+                          value={searchRepuesto}
+                          onChange={(e) => setSearchRepuesto(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              if (availableRepuestos.length > 0) {
+                                handleAddRepuesto(availableRepuestos[0]);
+                                setSearchRepuesto('');
+                              }
                             }
-                          }
-                        }}
-                        className="w-full pl-8 pr-2 py-1.5 text-xs rounded-xl bg-background border border-border/80 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                      />
+                          }}
+                          className="w-full pl-8 pr-2 py-1.5 text-xs rounded-xl bg-background border border-border/80 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsCreateRepuestoOpen(true)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-blue-600/10 text-blue-600 dark:text-blue-400 hover:bg-blue-600/20 transition-colors cursor-pointer shrink-0"
+                        title="Crear nuevo repuesto en el catálogo"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Nuevo
+                      </button>
                     </div>
                     <div className="flex-1 overflow-y-auto space-y-1.5 pr-1">
                       {availableRepuestos.length === 0 ? (
@@ -1736,24 +1753,35 @@ export const OrdenFormPage = () => {
                 {/* Panel Lateral: Selección de Servicios (según boceto con buscador) */}
                 {!isReadOnly && (
                   <div className="xl:col-span-4 bg-card p-3 rounded-2xl border border-border/80 shadow-xs flex flex-col h-[230px]">
-                    <div className="relative mb-2">
-                      <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                      <input
-                        type="text"
-                        placeholder="Buscar por nombre..."
-                        value={searchServicio}
-                        onChange={(e) => setSearchServicio(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            if (availableServicios.length > 0) {
-                              handleAddServicio(availableServicios[0]);
-                              setSearchServicio('');
+                    <div className="flex items-center gap-1.5 mb-2">
+                      <div className="relative flex-1">
+                        <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <input
+                          type="text"
+                          placeholder="Buscar por nombre..."
+                          value={searchServicio}
+                          onChange={(e) => setSearchServicio(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              if (availableServicios.length > 0) {
+                                handleAddServicio(availableServicios[0]);
+                                setSearchServicio('');
+                              }
                             }
-                          }
-                        }}
-                        className="w-full pl-8 pr-2 py-1.5 text-xs rounded-xl bg-background border border-border/80 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                      />
+                          }}
+                          className="w-full pl-8 pr-2 py-1.5 text-xs rounded-xl bg-background border border-border/80 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsCreateServicioOpen(true)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-blue-600/10 text-blue-600 dark:text-blue-400 hover:bg-blue-600/20 transition-colors cursor-pointer shrink-0"
+                        title="Crear nuevo servicio del taller en el catálogo"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Nuevo
+                      </button>
                     </div>
                     <div className="flex-1 overflow-y-auto space-y-1.5 pr-1">
                       {availableServicios.length === 0 ? (
@@ -2276,6 +2304,23 @@ export const OrdenFormPage = () => {
           </div>
         </div>
       )}
+
+      {/* Modales Quick-Create In-Situ */}
+      <QuickCreateRepuestoModal
+        isOpen={isCreateRepuestoOpen}
+        onClose={() => setIsCreateRepuestoOpen(false)}
+        onSuccess={(nuevoRepuesto) => {
+          handleAddRepuesto(nuevoRepuesto);
+        }}
+      />
+
+      <QuickCreateServicioTallerModal
+        isOpen={isCreateServicioOpen}
+        onClose={() => setIsCreateServicioOpen(false)}
+        onSuccess={(nuevoServicio) => {
+          handleAddServicio(nuevoServicio);
+        }}
+      />
     </div>
   );
 };

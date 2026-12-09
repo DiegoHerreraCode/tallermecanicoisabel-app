@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Loader2, Plus } from 'lucide-react';
 import { QuickCreateModal } from '@/components/ui/quick-create-modal';
 import { LoadingOverlay } from '@/components/ui/loading-overlay';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import { createUpdateVehiculoAction } from '../../actions/create-update-vehiculo.action';
 import { QuickCreateClienteModal } from './QuickCreateClienteModal';
 import { QuickCreateTipoVehiculoModal } from './QuickCreateTipoVehiculoModal';
@@ -159,21 +160,25 @@ export const QuickCreateVehiculoModal: React.FC<QuickCreateVehiculoModalProps> =
                   Nuevo Cliente
                 </button>
               </div>
-              <select
-                name="id_cliente"
+              <SearchableSelect
+                options={clientes.map((c) => ({
+                  value: c.id_cliente,
+                  label: `${c.nombre} (C.I. ${c.cedula})`,
+                  searchText: `${c.nombre} ${c.cedula}`,
+                }))}
                 value={formData.id_cliente}
-                onChange={handleChange}
-                required
+                onChange={(val) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    id_cliente: val ? Number(val) : 0,
+                  }))
+                }
+                placeholder="Selecciona un cliente..."
+                searchPlaceholder="Buscar por nombre o cédula..."
+                emptyMessage="No se encontraron clientes"
                 disabled={isSubmitting}
-                className="w-full px-3.5 py-2 text-sm rounded-xl bg-background border border-border/80 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 disabled:opacity-50 cursor-pointer"
-              >
-                <option value={0}>Selecciona un cliente...</option>
-                {clientes.map((c) => (
-                  <option key={c.id_cliente} value={c.id_cliente}>
-                    {c.nombre} (C.I. {c.cedula})
-                  </option>
-                ))}
-              </select>
+                required
+              />
             </div>
 
             {/* Tipo de Vehículo */}
@@ -191,21 +196,25 @@ export const QuickCreateVehiculoModal: React.FC<QuickCreateVehiculoModalProps> =
                   Nuevo Tipo
                 </button>
               </div>
-              <select
-                name="id_tipo_vehiculo"
+              <SearchableSelect
+                options={tiposVehiculos.map((t) => ({
+                  value: t.id_tipo_vehiculo,
+                  label: t.nombre,
+                  searchText: t.nombre,
+                }))}
                 value={formData.id_tipo_vehiculo}
-                onChange={handleChange}
-                required
+                onChange={(val) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    id_tipo_vehiculo: val ? Number(val) : 0,
+                  }))
+                }
+                placeholder="Selecciona un tipo..."
+                searchPlaceholder="Buscar tipo de vehículo..."
+                emptyMessage="No se encontraron tipos"
                 disabled={isSubmitting}
-                className="w-full px-3.5 py-2 text-sm rounded-xl bg-background border border-border/80 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 disabled:opacity-50 cursor-pointer"
-              >
-                <option value={0}>Selecciona un tipo...</option>
-                {tiposVehiculos.map((t) => (
-                  <option key={t.id_tipo_vehiculo} value={t.id_tipo_vehiculo}>
-                    {t.nombre}
-                  </option>
-                ))}
-              </select>
+                required
+              />
             </div>
 
             {/* Modelo */}
@@ -223,21 +232,25 @@ export const QuickCreateVehiculoModal: React.FC<QuickCreateVehiculoModalProps> =
                   Nuevo Modelo
                 </button>
               </div>
-              <select
-                name="id_modelo_vehiculo"
+              <SearchableSelect
+                options={modelosVehiculos.map((m) => ({
+                  value: m.id_modelo_vehiculo,
+                  label: `${m.nombre}${m.marca ? ` (${m.marca.nombre})` : ''}`,
+                  searchText: `${m.nombre} ${m.marca?.nombre || ''}`,
+                }))}
                 value={formData.id_modelo_vehiculo}
-                onChange={handleChange}
-                required
+                onChange={(val) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    id_modelo_vehiculo: val ? Number(val) : 0,
+                  }))
+                }
+                placeholder="Selecciona un modelo..."
+                searchPlaceholder="Buscar modelo o marca..."
+                emptyMessage="No se encontraron modelos"
                 disabled={isSubmitting}
-                className="w-full px-3.5 py-2 text-sm rounded-xl bg-background border border-border/80 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 disabled:opacity-50 cursor-pointer"
-              >
-                <option value={0}>Selecciona un modelo...</option>
-                {modelosVehiculos.map((m) => (
-                  <option key={m.id_modelo_vehiculo} value={m.id_modelo_vehiculo}>
-                    {m.nombre} {m.marca ? `(${m.marca.nombre})` : ''}
-                  </option>
-                ))}
-              </select>
+                required
+              />
             </div>
 
             {/* Placa */}
