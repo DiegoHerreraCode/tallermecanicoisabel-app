@@ -112,6 +112,19 @@ export const VehiculoDetallePage = () => {
   // 4.2 Resumen Agrupado por Ítem (Servicios Realizados y Repuestos Instalados)
   const [resumenTab, setResumenTab] = useState<'servicios' | 'repuestos'>('servicios');
   const [resumenSearch, setResumenSearch] = useState('');
+  const [orderByFecha, setOrderByFecha] = useState(true);
+  const [orderByCantidad, setOrderByCantidad] = useState(false);
+  const [orderDesc, setOrderDesc] = useState(true);
+
+  const handleToggleOrderFecha = () => {
+    setOrderByFecha(true);
+    setOrderByCantidad(false);
+  };
+
+  const handleToggleOrderCantidad = () => {
+    setOrderByCantidad(true);
+    setOrderByFecha(false);
+  };
 
   const serviciosAgrupados = useMemo(() => {
     const map = new Map<
@@ -151,11 +164,19 @@ export const VehiculoDetallePage = () => {
       });
     });
 
-    const list = Array.from(map.values()).sort((a, b) => b.cantidadTotal - a.cantidadTotal);
+    const list = Array.from(map.values()).sort((a, b) => {
+      if (orderByFecha) {
+        const cmpFecha = a.ultimaFecha.localeCompare(b.ultimaFecha);
+        const cmp = cmpFecha !== 0 ? cmpFecha : a.ultimaOrdenId - b.ultimaOrdenId;
+        return orderDesc ? -cmp : cmp;
+      }
+      const cmpCant = a.cantidadTotal - b.cantidadTotal;
+      return orderDesc ? -cmpCant : cmpCant;
+    });
     const q = resumenSearch.trim().toLowerCase();
     if (!q) return list;
     return list.filter((item) => item.nombre.toLowerCase().includes(q));
-  }, [ordenesVehiculo, resumenSearch]);
+  }, [ordenesVehiculo, resumenSearch, orderByFecha, orderByCantidad, orderDesc]);
 
   const repuestosAgrupados = useMemo(() => {
     const map = new Map<
@@ -197,7 +218,15 @@ export const VehiculoDetallePage = () => {
       });
     });
 
-    const list = Array.from(map.values()).sort((a, b) => b.cantidadTotal - a.cantidadTotal);
+    const list = Array.from(map.values()).sort((a, b) => {
+      if (orderByFecha) {
+        const cmpFecha = a.ultimaFecha.localeCompare(b.ultimaFecha);
+        const cmp = cmpFecha !== 0 ? cmpFecha : a.ultimaOrdenId - b.ultimaOrdenId;
+        return orderDesc ? -cmp : cmp;
+      }
+      const cmpCant = a.cantidadTotal - b.cantidadTotal;
+      return orderDesc ? -cmpCant : cmpCant;
+    });
     const q = resumenSearch.trim().toLowerCase();
     if (!q) return list;
     return list.filter(
@@ -205,7 +234,7 @@ export const VehiculoDetallePage = () => {
         item.nombre.toLowerCase().includes(q) ||
         item.marca.toLowerCase().includes(q)
     );
-  }, [ordenesVehiculo, resumenSearch]);
+  }, [ordenesVehiculo, resumenSearch, orderByFecha, orderByCantidad, orderDesc]);
 
   // Paginación para la tabla de órdenes del vehículo (máximo 7 por página)
   const [currentPage, setCurrentPage] = useState(1);
@@ -465,7 +494,74 @@ export const VehiculoDetallePage = () => {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Switches de ordenamiento estilo iPhone */}
+            <div className="flex flex-wrap items-center gap-3 px-3 py-1.5 rounded-xl bg-muted/40 border border-border/60">
+              {/* Switch 1: Ordenar por Fecha */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={orderByFecha}
+                onClick={handleToggleOrderFecha}
+                className="inline-flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer select-none"
+              >
+                <span className="text-muted-foreground">Por Fecha</span>
+                <span
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${orderByFecha ? 'bg-emerald-500' : 'bg-muted-foreground/30'
+                    }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform duration-200 ${orderByFecha ? 'translate-x-4.5' : 'translate-x-0.5'
+                      }`}
+                  />
+                </span>
+              </button>
+
+              {/* Switch 2: Ordenar por Cantidad */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={orderByCantidad}
+                onClick={handleToggleOrderCantidad}
+                className="inline-flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer select-none"
+              >
+                <span className="text-muted-foreground">Por Cantidad</span>
+                <span
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${orderByCantidad ? 'bg-emerald-500' : 'bg-muted-foreground/30'
+                    }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform duration-200 ${orderByCantidad ? 'translate-x-4.5' : 'translate-x-0.5'
+                      }`}
+                  />
+                </span>
+              </button>
+
+              <div className="h-4 w-px bg-border/80 hidden sm:block" />
+
+              {/* Switch 3: Descendente / Ascendente */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={orderDesc}
+                onClick={() => setOrderDesc((prev) => !prev)}
+                className="inline-flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer select-none"
+              >
+                <span className="text-muted-foreground">
+                  {orderDesc ? 'Descendente' : 'Ascendente'}
+                </span>
+                <span
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${orderDesc ? 'bg-blue-500' : 'bg-muted-foreground/30'
+                    }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform duration-200 ${orderDesc ? 'translate-x-4.5' : 'translate-x-0.5'
+                      }`}
+                  />
+                </span>
+              </button>
+            </div>
+
             {/* Buscador rápido */}
             <div className="relative">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -521,7 +617,7 @@ export const VehiculoDetallePage = () => {
                 {serviciosAgrupados.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="py-6 text-center text-muted-foreground text-xs">
-                      No se encontraron servicios registrados para este vehículo.
+                      No se encontraron servicios.
                     </td>
                   </tr>
                 ) : (
@@ -563,7 +659,7 @@ export const VehiculoDetallePage = () => {
                 {repuestosAgrupados.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="py-6 text-center text-muted-foreground text-xs">
-                      No se encontraron repuestos registrados para este vehículo.
+                      No se encontraron repuestos.
                     </td>
                   </tr>
                 ) : (
