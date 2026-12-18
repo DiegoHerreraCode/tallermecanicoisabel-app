@@ -45,6 +45,7 @@ import { OrdenPage } from './admin/pages/taller/OrdenPage';
 import { OrdenFormPage } from './admin/pages/taller/OrdenFormPage';
 import { PresupuestoPage } from './admin/pages/taller/PresupuestoPage';
 import { PresupuestoFormPage } from './admin/pages/taller/PresupuestoFormPage';
+import { MetricasAvanzadasPage } from './admin/pages/metricas-avanzadas/MetricasAvanzadasPage';
 
 // Lazy loading de layouts
 const AuthLayout = lazy(() => import('./auth/layouts/AuthLayout'));
@@ -93,6 +94,10 @@ export const appRouter = createBrowserRouter([
       {
         index: true, // ruta: admin
         element: <DashboardPage />
+      },
+      {
+        path: 'metricas-avanzadas', // ruta: admin/metricas-avanzadas
+        element: <MetricasAvanzadasPage />
       },
       {
         path: 'taller', // ruta: admin/taller

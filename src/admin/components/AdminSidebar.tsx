@@ -7,6 +7,7 @@ import {
   Car,
   Settings,
   User,
+  BarChart3,
 } from 'lucide-react';
 
 interface Props {
@@ -56,6 +57,12 @@ export const AdminSidebar = ({ isOpen }: Props) => {
       to: '/admin/variables',
       icon: Settings,
       description: 'Configuración de variables del sistema',
+    },
+    {
+      label: 'Métricas Avanzadas',
+      to: '/admin/metricas-avanzadas',
+      icon: BarChart3,
+      description: 'Análisis avanzado de indicadores',
     },
   ];
 

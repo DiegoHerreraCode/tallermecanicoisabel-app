@@ -1,9 +1,11 @@
 import { useState, useMemo } from 'react';
+import { Link } from 'react-router';
 import {
   ClipboardList,
   FileCheck2,
   RefreshCw,
   Gauge,
+  BarChart3,
 } from 'lucide-react';
 import { useDashboardData } from '../../hooks/useDashboardData';
 import { MetricCard } from '../../components/dashboard/MetricCard';
@@ -428,16 +430,26 @@ export const DashboardPage = () => {
           </p>
         </div>
 
-        <Button
-          onClick={refetchAll}
-          variant="outline"
-          size="sm"
-          disabled={isLoading}
-          className="flex items-center gap-1.5 self-start sm:self-auto rounded-xl shadow-xs cursor-pointer"
-        >
-          <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} />
-          <span>{isLoading ? 'Actualizando...' : 'Actualizar Datos'}</span>
-        </Button>
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          <Link
+            to="/admin/metricas-avanzadas"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-all cursor-pointer"
+          >
+            <BarChart3 size={15} />
+            <span>Métricas Avanzadas</span>
+          </Link>
+
+          <Button
+            onClick={refetchAll}
+            variant="outline"
+            size="sm"
+            disabled={isLoading}
+            className="flex items-center gap-1.5 rounded-xl shadow-xs cursor-pointer"
+          >
+            <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} />
+            <span>{isLoading ? 'Actualizando...' : 'Actualizar Datos'}</span>
+          </Button>
+        </div>
       </div>
 
       {/* FILA 1: Cards con métricas relevantes (3 métricas según boceto) */}
