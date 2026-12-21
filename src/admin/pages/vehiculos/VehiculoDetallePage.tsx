@@ -14,11 +14,11 @@ import {
   Wrench,
   Package,
   Search,
-  RotateCcw,
 } from 'lucide-react';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
 import { getVehiculoByIdAction } from '../../actions/get-vehiculo-by-id.action';
 import { getOrdenesAction } from '../../actions/get-ordenes.action';
+import { getIngresosAction } from '../../actions/get-ingresos.action';
 import { getTiposOrdenesAction } from '../../actions/get-tipos-ordenes.action';
 import type { OrdenItem } from '../../interfaces/orden.interface';
 
@@ -44,6 +44,23 @@ export const VehiculoDetallePage = () => {
     queryKey: ['tipos-ordenes-listado'],
     queryFn: getTiposOrdenesAction,
   });
+
+  // 3.1 Consultar ingresos para contar veces que llegó en grúa (ingresos no anulados)
+  const { data: ingresos = [] } = useQuery({
+    queryKey: ['ingresos-listado'],
+    queryFn: getIngresosAction,
+  });
+
+  const vecesEnGrua = useMemo(() => {
+    if (!id) return 0;
+    const vehiculoIdNum = Number(id);
+    return ingresos.filter(
+      (ing) =>
+        Number(ing.id_vehiculo) === vehiculoIdNum &&
+        ing.estado !== 'anulado' &&
+        Boolean(ing.llego_en_grua)
+    ).length;
+  }, [ingresos, id]);
 
   const tiposMap = useMemo(() => {
     const map = new Map<number, string>();
@@ -466,17 +483,23 @@ export const VehiculoDetallePage = () => {
           </div>
         </div>
 
-        <div className="bg-card p-4 rounded-2xl border border-border/80 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+        <div className="bg-card p-4 rounded-2xl border border-border/80 shadow-xs grid grid-cols-2 divide-x divide-border/70">
+          <div className="pr-3 flex flex-col justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
               Reingresos por Falla
             </span>
             <span className={`text-2xl font-extrabold mt-1 block ${kpisVehiculo.reingresosFalla > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'}`}>
               {kpisVehiculo.reingresosFalla}
             </span>
           </div>
-          <div className={`p-3 rounded-xl ${kpisVehiculo.reingresosFalla > 0 ? 'bg-rose-500/10 text-rose-500' : 'bg-muted text-muted-foreground'}`}>
-            <RotateCcw className="w-5 h-5" />
+
+          <div className="pl-3 flex flex-col justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+              Ingresos en Grúa
+            </span>
+            <span className={`text-2xl font-extrabold mt-1 block ${vecesEnGrua > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>
+              {vecesEnGrua}
+            </span>
           </div>
         </div>
       </div>

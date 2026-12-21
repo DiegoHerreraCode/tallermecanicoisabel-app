@@ -624,6 +624,9 @@ export const IngresoPage = () => {
                   Reingreso por Falla
                 </th>
                 <th scope="col" className="py-3 px-4 text-center">
+                  Llegó en Grúa
+                </th>
+                <th scope="col" className="py-3 px-4 text-center">
                   Acciones
                 </th>
               </tr>
@@ -737,6 +740,17 @@ export const IngresoPage = () => {
                       <td className="py-3.5 px-4 text-center">
                         {ing.reingreso_por_falla ? (
                           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                            Sí
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">No</span>
+                        )}
+                      </td>
+
+                      {/* Llegó en Grúa */}
+                      <td className="py-3.5 px-4 text-center">
+                        {ing.llego_en_grua ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                             Sí
                           </span>
                         ) : (

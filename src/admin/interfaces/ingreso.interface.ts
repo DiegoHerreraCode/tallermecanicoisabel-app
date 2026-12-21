@@ -20,6 +20,7 @@ export interface IngresoItem {
   estado: IngresoEstadoType;
   observaciones_cliente?: string | null;
   reingreso_por_falla?: boolean;
+  llego_en_grua?: boolean;
   image?: string | null;
   imagePath?: string | null;
   last_update?: string;
@@ -41,6 +42,7 @@ export interface CreateIngresoPayload {
   fecha_ingreso?: string;
   observaciones_cliente?: string | null;
   reingreso_por_falla?: boolean;
+  llego_en_grua?: boolean;
 }
 
 export interface AnularIngresoPayload {

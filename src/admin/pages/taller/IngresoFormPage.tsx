@@ -195,6 +195,7 @@ export const IngresoFormPage = () => {
       fecha_ingreso: formData.fecha_ingreso || undefined,
       observaciones_cliente: formData.observaciones_cliente?.trim() || null,
       reingreso_por_falla: Boolean(formData.reingreso_por_falla),
+      llego_en_grua: Boolean(formData.llego_en_grua),
     });
   };
 
@@ -222,6 +223,7 @@ export const IngresoFormPage = () => {
         fecha_ingreso: formData.fecha_ingreso || undefined,
         observaciones_cliente: formData.observaciones_cliente?.trim() || null,
         reingreso_por_falla: Boolean(formData.reingreso_por_falla),
+        llego_en_grua: Boolean(formData.llego_en_grua),
       });
 
       // 2. Subir imagen del checklist al nuevo ingreso (pasa automáticamente a esperando_orden)
@@ -411,6 +413,26 @@ export const IngresoFormPage = () => {
           />
           <label htmlFor="reingreso_por_falla" className="text-xs sm:text-sm font-semibold text-foreground cursor-pointer select-none">
             ¿Es un reingreso por falla previa?
+          </label>
+        </div>
+
+        {/* Checkbox: Llegó en Grúa */}
+        <div className="flex items-center gap-2 p-3 bg-muted/30 border border-border/70 rounded-xl">
+          <input
+            type="checkbox"
+            id="llego_en_grua"
+            name="llego_en_grua"
+            checked={Boolean(formData.llego_en_grua)}
+            onChange={(e) =>
+              setFormData((prev) => ({
+                ...prev,
+                llego_en_grua: e.target.checked,
+              }))
+            }
+            className="w-4 h-4 rounded border-border/80 text-blue-600 focus:ring-blue-500 cursor-pointer"
+          />
+          <label htmlFor="llego_en_grua" className="text-xs sm:text-sm font-semibold text-foreground cursor-pointer select-none">
+            ¿El vehículo llegó en grúa?
           </label>
         </div>
 

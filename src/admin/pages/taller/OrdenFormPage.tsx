@@ -1051,6 +1051,19 @@ export const OrdenFormPage = () => {
                   No
                 </span>
               )}
+
+              <span className="text-xs sm:text-sm font-bold text-foreground ml-2">
+                Llegó en Grúa:
+              </span>
+              {ingresoData?.llego_en_grua || ordenData?.ingreso?.llego_en_grua ? (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                  Sí
+                </span>
+              ) : (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-muted text-muted-foreground border border-border/80">
+                  No
+                </span>
+              )}
             </div>
           )}
 
@@ -1076,6 +1089,22 @@ export const OrdenFormPage = () => {
                 </span>
                 {ingresoData?.reingreso_por_falla || ordenData.ingreso?.reingreso_por_falla ? (
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                    Sí
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-muted text-muted-foreground border border-border/80">
+                    No
+                  </span>
+                )}
+              </div>
+
+              {/* Llegó en Grúa */}
+              <div className="flex flex-col items-center">
+                <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">
+                  llegó en grúa
+                </span>
+                {ingresoData?.llego_en_grua || ordenData.ingreso?.llego_en_grua ? (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                     Sí
                   </span>
                 ) : (
