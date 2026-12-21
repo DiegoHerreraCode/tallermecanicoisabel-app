@@ -31,6 +31,7 @@ export interface IndicadorDesgloseItem {
   id: number | string;
   titulo: string;
   valor: number | string;
+  cantidad?: number;
 }
 
 export interface IndicadorDesgloseResponse {

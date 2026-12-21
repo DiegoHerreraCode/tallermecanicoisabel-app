@@ -58,6 +58,9 @@ export const MetricasAvanzadasPage = () => {
   }, [indicadores]);
 
   const isBarrasDesglose = selectedIndicador?.tipo_grafica_desglose?.toLowerCase() === 'barras';
+  const isPromedioIndicador = Boolean(
+    selectedIndicador?.titulo?.toLowerCase().includes('promedio')
+  );
 
   // 2. Fetch de la serie temporal del indicador seleccionado
   const {
@@ -225,13 +228,20 @@ export const MetricasAvanzadasPage = () => {
       {/* Sección de Desgloses del periodo seleccionado */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h2 className="text-sm sm:text-base font-bold text-foreground">
-            Desglose del periodo seleccionado:{' '}
-            <span className="text-blue-600 dark:text-blue-400">
-              {selectedAnnoMes ? formatAnnoMes(selectedAnnoMes) : '—'}
-            </span>
-          </h2>
-          <span className="text-xs text-muted-foreground">
+          <div>
+            <h2 className="text-sm sm:text-base font-bold text-foreground">
+              Desglose del periodo seleccionado:{' '}
+              <span className="text-blue-600 dark:text-blue-400">
+                {selectedAnnoMes ? formatAnnoMes(selectedAnnoMes) : '—'}
+              </span>
+            </h2>
+            {isPromedioIndicador && (
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                Promedio por categoría (el valor general de la gráfica es un promedio ponderado según la cantidad de registros).
+              </p>
+            )}
+          </div>
+          <span className="text-xs text-muted-foreground shrink-0">
             {isBarrasDesglose ? 'Top 10 categorías' : 'Top 10 categorías + Otros'}
           </span>
         </div>
@@ -256,6 +266,7 @@ export const MetricasAvanzadasPage = () => {
                   tipoValor={tipoVal}
                   items={items}
                   isLoading={loading}
+                  isPromedio={isPromedioIndicador}
                 />
               ) : (
                 <IndicadorDesgloseDonutCard

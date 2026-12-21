@@ -7,6 +7,7 @@ interface Props {
   tipoValor: string;
   items: IndicadorDesgloseItem[];
   isLoading?: boolean;
+  isPromedio?: boolean;
 }
 
 export const IndicadorDesgloseBarCard = ({
@@ -14,6 +15,7 @@ export const IndicadorDesgloseBarCard = ({
   tipoValor,
   items,
   isLoading = false,
+  isPromedio = false,
 }: Props) => {
   // Top 10 categorías sin agrupar el resto en "Otros"
   const topItems = useMemo(() => {
@@ -21,10 +23,11 @@ export const IndicadorDesgloseBarCard = ({
       .map((it) => ({
         titulo: it.titulo || 'Sin especificar',
         valor: Number(it.valor || 0),
+        cantidad: it.cantidad !== undefined ? Number(it.cantidad) : undefined,
       }))
-      .filter((it) => it.valor > 0)
+      .filter((it) => (isPromedio ? it.valor >= 0 : it.valor > 0))
       .slice(0, 10);
-  }, [items]);
+  }, [items, isPromedio]);
 
   const maxValor = useMemo(() => {
     return Math.max(...topItems.map((it) => it.valor), 1);
@@ -59,6 +62,11 @@ export const IndicadorDesgloseBarCard = ({
                   </span>
                   <span className="font-mono font-bold text-blue-600 dark:text-blue-400 shrink-0">
                     {formatValorIndicador(item.valor, tipoValor)}
+                    {isPromedio && item.cantidad !== undefined && (
+                      <span className="text-[11px] font-normal text-muted-foreground ml-1.5">
+                        ({item.cantidad} {item.cantidad === 1 ? 'reg.' : 'regs.'})
+                      </span>
+                    )}
                   </span>
                 </div>
                 <div className="w-full h-2.5 bg-muted/60 rounded-full overflow-hidden">

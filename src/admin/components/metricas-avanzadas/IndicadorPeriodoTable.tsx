@@ -19,7 +19,7 @@ export const IndicadorPeriodoTable = ({
   return (
     <div className="bg-card p-5 sm:p-6 rounded-2xl border border-border/80 shadow-xs flex flex-col h-full">
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/60 shrink-0">
-        <h3 className="text-base font-bold text-foreground">Tabla: AnoMes - Valor</h3>
+        <h3 className="text-base font-bold text-foreground">Tabla: AñoMes - Valor</h3>
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-muted text-muted-foreground border border-border/60">
           {serieReversed.length} {serieReversed.length === 1 ? 'mes' : 'meses'}
         </span>
@@ -38,7 +38,7 @@ export const IndicadorPeriodoTable = ({
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead className="sticky top-0 bg-card z-10">
               <tr className="border-b border-border/80 text-muted-foreground font-semibold text-xs">
-                <th className="py-2 px-3">AnoMes</th>
+                <th className="py-2 px-3">AñoMes</th>
                 <th className="py-2 px-3 text-right">Valor</th>
               </tr>
             </thead>
@@ -49,11 +49,10 @@ export const IndicadorPeriodoTable = ({
                   <tr
                     key={item.anno_mes}
                     onClick={() => onSelectAnnoMes(Number(item.anno_mes))}
-                    className={`cursor-pointer transition-colors ${
-                      isSelected
-                        ? 'bg-blue-500/10 text-blue-700 dark:text-blue-300 font-bold'
-                        : 'hover:bg-accent/50 text-foreground'
-                    }`}
+                    className={`cursor-pointer transition-colors ${isSelected
+                      ? 'bg-blue-500/10 text-blue-700 dark:text-blue-300 font-bold'
+                      : 'hover:bg-accent/50 text-foreground'
+                      }`}
                   >
                     <td className="py-2.5 px-3">{formatAnnoMes(item.anno_mes)}</td>
                     <td className="py-2.5 px-3 text-right font-mono">
