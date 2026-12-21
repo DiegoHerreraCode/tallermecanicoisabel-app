@@ -96,6 +96,7 @@ export interface CreateOrdenPayload {
   id_ingreso: number;
   id_tipo_orden: number;
   id_cliente: number;
+  fecha_creacion?: string;
   fecha_fin_tentativa: string;
   monto_subtotal: number;
   porcentaje_iva: number;

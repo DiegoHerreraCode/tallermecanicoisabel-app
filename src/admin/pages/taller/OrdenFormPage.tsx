@@ -111,6 +111,18 @@ export const OrdenFormPage = () => {
 
   // Modal para confirmar finalización de orden en modo view
   const [showFinalizarModal, setShowFinalizarModal] = useState(false);
+  const [fechaFinOrden, setFechaFinOrden] = useState(
+    new Date().toISOString().split('T')[0]
+  );
+
+  // Modal para iniciar o finalizar un servicio con fecha personalizada
+  const [servicioActionModal, setServicioActionModal] = useState<{
+    tipo: 'iniciar' | 'finalizar';
+    servicio: ServicioLineState;
+  } | null>(null);
+  const [servicioActionFecha, setServicioActionFecha] = useState(
+    new Date().toISOString().split('T')[0]
+  );
 
   // Modales Quick-Create In-Situ para Repuestos y Servicios
   const [isCreateRepuestoOpen, setIsCreateRepuestoOpen] = useState(false);
@@ -260,6 +272,8 @@ export const OrdenFormPage = () => {
   }, [isNew, hallazgosIngreso, hallazgosOrden]);
 
   // Estado del Formulario
+  const todayStr = new Date().toISOString().split('T')[0];
+  const [fechaCreacion, setFechaCreacion] = useState(todayStr);
   const [fechaFinTentativa, setFechaFinTentativa] = useState('');
   const [selectedRepuestos, setSelectedRepuestos] = useState<RepuestoLineState[]>([]);
   const [selectedServicios, setSelectedServicios] = useState<ServicioLineState[]>([]);
@@ -692,14 +706,8 @@ export const OrdenFormPage = () => {
       toast.error('No se pudo identificar el servicio de la orden');
       return;
     }
-
-    updateServicio({
-      id: servicio.id_orden_servicio_taller,
-      payload: {
-        estado: 'en_proceso',
-      },
-      ordenId: id,
-    });
+    setServicioActionFecha(todayStr);
+    setServicioActionModal({ tipo: 'iniciar', servicio });
   };
 
   const handleFinishServicio = (servicio: ServicioLineState) => {
@@ -707,14 +715,38 @@ export const OrdenFormPage = () => {
       toast.error('No se pudo identificar el servicio de la orden');
       return;
     }
+    setServicioActionFecha(todayStr);
+    setServicioActionModal({ tipo: 'finalizar', servicio });
+  };
 
-    updateServicio({
-      id: servicio.id_orden_servicio_taller,
-      payload: {
-        estado: 'finalizado',
-      },
-      ordenId: id,
-    });
+  const handleConfirmServicioAction = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!servicioActionModal?.servicio.id_orden_servicio_taller) return;
+    if (!servicioActionFecha) {
+      toast.warning('Por favor selecciona una fecha');
+      return;
+    }
+
+    if (servicioActionModal.tipo === 'iniciar') {
+      updateServicio({
+        id: servicioActionModal.servicio.id_orden_servicio_taller,
+        payload: {
+          estado: 'en_proceso',
+          fecha_inicio: servicioActionFecha,
+        },
+        ordenId: id,
+      });
+    } else {
+      updateServicio({
+        id: servicioActionModal.servicio.id_orden_servicio_taller,
+        payload: {
+          estado: 'finalizado',
+          fecha_fin: servicioActionFecha,
+        },
+        ordenId: id,
+      });
+    }
+    setServicioActionModal(null);
   };
 
   // Cálculos de Data Económica
@@ -839,6 +871,7 @@ export const OrdenFormPage = () => {
         id_ingreso: Number(effectiveIngresoId),
         id_tipo_orden: Number(idTipoOrden),
         id_cliente: Number(idCliente),
+        fecha_creacion: fechaCreacion || undefined,
         fecha_fin_tentativa: `${fechaFinTentativa} 18:00:00`,
         monto_subtotal: economicData.monto_subtotal,
         porcentaje_iva: economicData.porcentaje_iva,
@@ -852,6 +885,7 @@ export const OrdenFormPage = () => {
       updateOrden({
         id: id!,
         payload: {
+          fecha_creacion: fechaCreacion || undefined,
           fecha_fin_tentativa: `${fechaFinTentativa} 18:00:00`,
           monto_subtotal: economicData.monto_subtotal,
           porcentaje_iva: economicData.porcentaje_iva,
@@ -985,6 +1019,22 @@ export const OrdenFormPage = () => {
               />
             </div>
           </div>
+
+          {/* Fecha de Creación (editable en creación/edición) */}
+          {mode !== 'view' && (
+            <div className="flex items-center gap-3">
+              <label className="text-xs sm:text-sm font-bold text-foreground">
+                Fecha de Creación:
+              </label>
+              <input
+                type="date"
+                value={fechaCreacion}
+                onChange={(e) => setFechaCreacion(e.target.value)}
+                required
+                className="px-3.5 py-1.5 text-xs sm:text-sm rounded-xl bg-background border border-border/80 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
+              />
+            </div>
+          )}
 
           {/* Reingreso por Falla en modo edición/creación */}
           {mode !== 'view' && (
@@ -2273,6 +2323,19 @@ export const OrdenFormPage = () => {
                 </div>
               </div>
 
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-foreground">
+                  Fecha de Finalización <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  value={fechaFinOrden}
+                  onChange={(e) => setFechaFinOrden(e.target.value)}
+                  required
+                  className="w-full px-3.5 py-2 text-sm rounded-xl bg-background border border-border/80 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/30 cursor-pointer"
+                />
+              </div>
+
               <p className="text-[11px] text-muted-foreground">
                 Recuerda que todos los servicios del taller asociados deben encontrarse finalizados para poder completar la orden.
               </p>
@@ -2288,13 +2351,16 @@ export const OrdenFormPage = () => {
               </button>
               <button
                 type="button"
-                disabled={isFinalizandoOrden}
+                disabled={isFinalizandoOrden || !fechaFinOrden}
                 onClick={() => {
-                  finalizarOrden(ordenData.id_orden, {
-                    onSuccess: () => {
-                      setShowFinalizarModal(false);
-                    },
-                  });
+                  finalizarOrden(
+                    { id: ordenData.id_orden, fecha_fin: fechaFinOrden },
+                    {
+                      onSuccess: () => {
+                        setShowFinalizarModal(false);
+                      },
+                    }
+                  );
                 }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all cursor-pointer disabled:opacity-50"
               >
@@ -2321,6 +2387,70 @@ export const OrdenFormPage = () => {
           handleAddServicio(nuevoServicio);
         }}
       />
+
+      {/* Modal: Iniciar / Finalizar Servicio con fecha personalizada */}
+      {servicioActionModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-fadeIn">
+          <div className="bg-card border border-border/80 rounded-2xl p-5 sm:p-6 max-w-md w-full shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border/80">
+              <h3 className="text-lg font-bold text-foreground">
+                {servicioActionModal.tipo === 'iniciar' ? 'Iniciar Servicio' : 'Finalizar Servicio'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setServicioActionModal(null)}
+                className="p-1 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-muted/40 border border-border/60">
+              <p className="text-xs text-muted-foreground">Servicio:</p>
+              <p className="text-sm font-bold text-foreground mt-0.5">
+                {servicioActionModal.servicio.nombre}
+              </p>
+            </div>
+
+            <form onSubmit={handleConfirmServicioAction} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-foreground mb-1.5">
+                  {servicioActionModal.tipo === 'iniciar' ? 'Fecha de Inicio' : 'Fecha de Finalización'}{' '}
+                  <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  value={servicioActionFecha}
+                  onChange={(e) => setServicioActionFecha(e.target.value)}
+                  required
+                  className="w-full px-3.5 py-2 text-sm rounded-xl bg-background border border-border/80 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 cursor-pointer"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-border/80">
+                <button
+                  type="button"
+                  onClick={() => setServicioActionModal(null)}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-card border border-border/80 text-foreground hover:bg-accent cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUpdatingServicio}
+                  className={`px-4 py-2 text-xs font-semibold rounded-xl text-white shadow-sm transition-all cursor-pointer disabled:opacity-50 ${
+                    servicioActionModal.tipo === 'iniciar'
+                      ? 'bg-emerald-600 hover:bg-emerald-700'
+                      : 'bg-purple-600 hover:bg-purple-700'
+                  }`}
+                >
+                  {servicioActionModal.tipo === 'iniciar' ? 'Confirmar Inicio' : 'Confirmar Finalización'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

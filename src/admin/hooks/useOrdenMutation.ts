@@ -176,12 +176,12 @@ export const useOrdenMutation = () => {
 
   // Finalizar Orden de Trabajo (cambia estado_operativo a 'finalizada')
   const finalizarMutation = useMutation({
-    mutationFn: (id: number | string) =>
-      createUpdateOrdenAction({ estado_operativo: 'finalizada' }, id),
-    onSuccess: (_, id) => {
+    mutationFn: ({ id, fecha_fin }: { id: number | string; fecha_fin?: string }) =>
+      createUpdateOrdenAction({ estado_operativo: 'finalizada', fecha_fin }, id),
+    onSuccess: (_, variables) => {
       toast.success('Orden finalizada correctamente');
       queryClient.invalidateQueries({ queryKey: ['ordenes-listado'] });
-      queryClient.invalidateQueries({ queryKey: ['orden-item', String(id)] });
+      queryClient.invalidateQueries({ queryKey: ['orden-item', String(variables.id)] });
       queryClient.invalidateQueries({ queryKey: ['ingresos-listado'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard', 'ordenes'] });
     },

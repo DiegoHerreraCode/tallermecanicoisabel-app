@@ -38,6 +38,7 @@ export interface CreateIngresoPayload {
   id_tipo_orden: number;
   id_vehiculo: number;
   id_personal: number;
+  fecha_ingreso?: string;
   observaciones_cliente?: string | null;
   reingreso_por_falla?: boolean;
 }

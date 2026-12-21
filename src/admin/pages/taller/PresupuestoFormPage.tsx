@@ -79,6 +79,8 @@ export const PresupuestoFormPage = () => {
   const isExtra = tipoParam === 'extra';
 
   const { createPresupuesto, isCreatingPresupuesto } = usePresupuestoMutation();
+  const todayStr = new Date().toISOString().split('T')[0];
+  const [fechaCreacion, setFechaCreacion] = useState(todayStr);
 
   // Consultar Presupuesto si ya existe (id !== 'new')
   const { data: presupuestoData } = useQuery({
@@ -540,6 +542,7 @@ export const PresupuestoFormPage = () => {
     if (isExtra) {
       const payload: CreatePresupuestoExtraPayload = {
         id_orden: Number(queryOrdenId),
+        fecha_creacion: fechaCreacion || undefined,
         monto_subtotal: economicData.monto_subtotal,
         porcentaje_iva: economicData.porcentaje_iva,
         monto_iva: economicData.monto_iva,
@@ -551,6 +554,7 @@ export const PresupuestoFormPage = () => {
     } else {
       const payload: CreatePresupuestoInicialPayload = {
         id_ingreso: Number(queryIngresoId),
+        fecha_creacion: fechaCreacion || undefined,
         monto_subtotal: economicData.monto_subtotal,
         porcentaje_iva: economicData.porcentaje_iva,
         monto_iva: economicData.monto_iva,
@@ -612,6 +616,20 @@ export const PresupuestoFormPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* COLUMNA IZQUIERDA: Observaciones del cliente y Hallazgos técnicos */}
           <div className="lg:col-span-3 space-y-6">
+            {/* Tarjeta: Fecha de Creación del Presupuesto */}
+            <div className="bg-card p-4 rounded-2xl border border-border/80 shadow-xs space-y-2">
+              <label className="block text-xs font-bold text-foreground">
+                Fecha de Creación <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="date"
+                value={fechaCreacion}
+                onChange={(e) => setFechaCreacion(e.target.value)}
+                required
+                className="w-full px-3 py-1.5 text-xs sm:text-sm rounded-xl bg-background border border-border/80 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 cursor-pointer"
+              />
+            </div>
+
             {/* Tarjeta: Estado de Reingreso por Falla */}
             <div className="bg-card p-4 rounded-2xl border border-border/80 shadow-xs flex items-center justify-between">
               <span className="text-xs font-bold text-foreground">

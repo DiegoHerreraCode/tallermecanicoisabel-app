@@ -66,9 +66,11 @@ export const PresupuestoPage = () => {
   const itemsPerPage = 7;
 
   // Modales
-  // 1. Modal Aceptar Presupuesto (solicita fecha_fin_tentativa si es inicial)
+  // 1. Modal Aceptar Presupuesto (solicita fecha_fin_tentativa y fecha_creacion si es inicial)
+  const todayStr = new Date().toISOString().split('T')[0];
   const [presupuestoParaAceptar, setPresupuestoParaAceptar] =
     useState<PresupuestoItem | null>(null);
+  const [fechaCreacionOrden, setFechaCreacionOrden] = useState(todayStr);
   const [fechaFinTentativa, setFechaFinTentativa] = useState('');
 
   // 2. Modal Rechazar Presupuesto (confirmación)
@@ -266,10 +268,14 @@ export const PresupuestoPage = () => {
         id: presupuestoParaAceptar.id_presupuesto,
         payload:
           presupuestoParaAceptar.tipo === 'inicial'
-            ? { fecha_fin_tentativa: fechaFinTentativa }
+            ? {
+                fecha_creacion: fechaCreacionOrden || undefined,
+                fecha_fin_tentativa: fechaFinTentativa,
+              }
             : undefined,
       });
       setPresupuestoParaAceptar(null);
+      setFechaCreacionOrden(todayStr);
       setFechaFinTentativa('');
     } catch {
       // Error manejado en hook
@@ -771,21 +777,34 @@ export const PresupuestoPage = () => {
               </p>
 
               {presupuestoParaAceptar.tipo === 'inicial' && (
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-foreground flex items-center gap-1.5">
-                    <Calendar className="w-4 h-4 text-blue-500" />
-                    Fecha tentativa de culminación *
-                  </label>
-                  <input
-                    type="date"
-                    value={fechaFinTentativa}
-                    min={new Date().toISOString().split('T')[0]}
-                    onChange={(e) => setFechaFinTentativa(e.target.value)}
-                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl bg-background border border-border/80 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all cursor-pointer"
-                  />
-                  <span className="text-[11px] text-muted-foreground">
-                    Estimación requerida para programar la orden de trabajo
-                  </span>
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-foreground flex items-center gap-1.5">
+                      <Calendar className="w-4 h-4 text-blue-500" />
+                      Fecha de creación de la orden *
+                    </label>
+                    <input
+                      type="date"
+                      value={fechaCreacionOrden}
+                      onChange={(e) => setFechaCreacionOrden(e.target.value)}
+                      className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl bg-background border border-border/80 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all cursor-pointer"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-foreground flex items-center gap-1.5">
+                      <Calendar className="w-4 h-4 text-blue-500" />
+                      Fecha tentativa de culminación *
+                    </label>
+                    <input
+                      type="date"
+                      value={fechaFinTentativa}
+                      onChange={(e) => setFechaFinTentativa(e.target.value)}
+                      className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl bg-background border border-border/80 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all cursor-pointer"
+                    />
+                    <span className="text-[11px] text-muted-foreground">
+                      Estimación requerida para programar la orden de trabajo
+                    </span>
+                  </div>
                 </div>
               )}
             </div>

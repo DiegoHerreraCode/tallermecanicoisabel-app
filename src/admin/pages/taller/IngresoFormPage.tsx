@@ -131,10 +131,12 @@ export const IngresoFormPage = () => {
   }, [vehiculos, clientesMap, modelosMap]);
 
   // Form State
+  const todayStr = new Date().toISOString().split('T')[0];
   const [formData, setFormData] = useState<CreateIngresoPayload>({
     id_tipo_orden: 0,
     id_vehiculo: 0,
     id_personal: 0,
+    fecha_ingreso: todayStr,
     observaciones_cliente: '',
   });
 
@@ -190,6 +192,7 @@ export const IngresoFormPage = () => {
       id_tipo_orden: Number(formData.id_tipo_orden),
       id_vehiculo: Number(formData.id_vehiculo),
       id_personal: Number(formData.id_personal),
+      fecha_ingreso: formData.fecha_ingreso || undefined,
       observaciones_cliente: formData.observaciones_cliente?.trim() || null,
       reingreso_por_falla: Boolean(formData.reingreso_por_falla),
     });
@@ -216,6 +219,7 @@ export const IngresoFormPage = () => {
         id_tipo_orden: Number(formData.id_tipo_orden),
         id_vehiculo: Number(formData.id_vehiculo),
         id_personal: Number(formData.id_personal),
+        fecha_ingreso: formData.fecha_ingreso || undefined,
         observaciones_cliente: formData.observaciones_cliente?.trim() || null,
         reingreso_por_falla: Boolean(formData.reingreso_por_falla),
       });
@@ -357,6 +361,21 @@ export const IngresoFormPage = () => {
             emptyMessage="No se encontraron mecánicos registrados"
             disabled={isLoadingPersonal}
             required
+          />
+        </div>
+
+        {/* Fecha de Ingreso */}
+        <div>
+          <label className="block text-xs font-bold text-foreground mb-1.5">
+            Fecha de Ingreso <span className="text-rose-500">*</span>
+          </label>
+          <input
+            type="date"
+            name="fecha_ingreso"
+            value={formData.fecha_ingreso || todayStr}
+            onChange={handleChange}
+            required
+            className="w-full px-3.5 py-2 text-sm rounded-xl bg-background border border-border/80 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 cursor-pointer"
           />
         </div>
 

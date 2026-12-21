@@ -251,7 +251,7 @@ export const OrdenPage = () => {
   const handleConfirmFinalizar = () => {
     if (!ordenParaFinalizar) return;
 
-    finalizarOrden(ordenParaFinalizar.id_orden, {
+    finalizarOrden({ id: ordenParaFinalizar.id_orden }, {
       onSuccess: () => {
         setOrdenParaFinalizar(null);
       },

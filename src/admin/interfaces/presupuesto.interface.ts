@@ -55,6 +55,7 @@ export interface PresupuestoServicioTallerItem {
 
 export interface CreatePresupuestoInicialPayload {
   id_ingreso: number;
+  fecha_creacion?: string;
   monto_subtotal: number;
   porcentaje_iva: number;
   monto_iva: number;
@@ -66,6 +67,7 @@ export interface CreatePresupuestoInicialPayload {
 export interface CreatePresupuestoExtraPayload {
   id_orden: number;
   id_ingreso?: number;
+  fecha_creacion?: string;
   monto_subtotal: number;
   porcentaje_iva: number;
   monto_iva: number;
@@ -77,6 +79,7 @@ export interface CreatePresupuestoExtraPayload {
 export type CreateUpdatePresupuestoPayload = CreatePresupuestoInicialPayload | CreatePresupuestoExtraPayload;
 
 export interface AceptarPresupuestoPayload {
+  fecha_creacion?: string;
   fecha_fin_tentativa?: string;
   id_cliente?: number;
 }
